@@ -1,6 +1,6 @@
 {-# LANGUAGE DeriveGeneric, DeriveAnyClass, OverloadedStrings, ExistentialQuantification #-}
 -- | The agda2lambox Agda backend
-module Main (main) where
+module Agda2Lambox.Backend (agda2lambox) where
 
 import Control.Monad ( filterM, when )
 import Control.Monad.IO.Class ( liftIO )
@@ -12,14 +12,13 @@ import Data.Text ( pack )
 import GHC.Generics ( Generic )
 import Agda.Utils.GetOpt ( OptDescr(Option), ArgDescr(..) )
 import System.Directory ( createDirectoryIfMissing )
-import System.FilePath ( (</>), (-<.>) )
+import System.FilePath ( (</>), (<.>) )
 import Data.Text.Lazy.IO qualified as LText
 
 import Paths_agda2lambox ( version )
 
 import Agda.Compiler.Common
 import Agda.Compiler.Backend
-import Agda.Main ( runAgda )
 import Agda.Syntax.Common.Pretty ( prettyShow )
 
 import Agda.Utils ( pp, hasPragma )
@@ -31,9 +30,6 @@ import CodeGen.SExpr ( prettySexp )
 import LambdaBox.Env
 import Agda2Lambox.Compile.Monad ( runCompile, CompileEnv(..) )
 
-
-main :: IO ()
-main = runAgda [agda2lambox]
 
 data Output = RocqOutput | AstOutput
   deriving (Eq, Show, Generic, NFData)
@@ -138,15 +134,15 @@ writeModule Options{..} menv IsMain m defs = do
   let lboxMod  = LBoxModule env mains
 
   liftIO do
-    putStrLn $ "Writing " <> fileName -<.> ".txt"
-    pp lboxMod <> "\n" & writeFile (fileName -<.> ".txt")
+    putStrLn $ "Writing " <> fileName <.> "txt"
+    pp lboxMod <> "\n" & writeFile (fileName <.> "txt")
 
   when (AstOutput `elem` optOutputs) $ liftIO $ do
-    putStrLn $ "Writing " <> fileName -<.> ".ast"
+    putStrLn $ "Writing " <> fileName <.> "ast"
     prettySexp optTarget lboxMod <> "\n"
-      & LText.writeFile (fileName -<.> ".ast")
+      & LText.writeFile (fileName <.> "ast")
 
   when (RocqOutput `elem` optOutputs) $ liftIO $ do
-    putStrLn $ "Writing " <> fileName -<.> ".v"
+    putStrLn $ "Writing " <> fileName <.> "v"
     prettyRocq optTarget lboxMod <> "\n"
-      & writeFile (fileName -<.> ".v")
+      & writeFile (fileName <.> "v")

@@ -1,4 +1,4 @@
 packages: agda2lambox.cabal
-constraints: Agda +debug
+constraints: Agda +debug, Agda ==2.8.0
 ignore-project: False
 tests: True

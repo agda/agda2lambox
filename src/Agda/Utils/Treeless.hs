@@ -29,6 +29,7 @@ import Data.Map (Map)
 import qualified Data.Map  as Map
 import qualified Data.List as List
 
+import Agda.Syntax.Builtin ( someBuiltin, builtinNatMinus, builtinNatDivSucAux, builtinNatModSucAux )
 import Agda.Syntax.Common
 import Agda.Syntax.Internal as I
 import Agda.Syntax.Literal
@@ -46,6 +47,7 @@ import Agda.TypeChecking.Reduce
 import Agda.TypeChecking.Substitute
 
 import Agda.Compiler.Treeless.Erase
+import Agda.Compiler.Treeless.Simplify ( simplifyTTerm )
 import Agda.Compiler.Treeless.Identity
 import Agda.Compiler.Treeless.Uncase
 import Agda.Compiler.Treeless.Unused
@@ -185,8 +187,8 @@ compilerPipeline v q =
 
     -- [ compilerPass "builtin" (30 + v) "builtin translation" $ const translateBuiltins
     [ FixedPoint 5 $ Sequential
-      -- [ compilerPass "simpl"  (30 + v) "simplification"     $ const simplifyTTerm
-      [ compilerPass "erase"  (30 + v) "erasure"            $ eraseTerms q
+      [ compilerPass "simpl"  (30 + v) "simplification"     $ const simplifyHiding
+      , compilerPass "erase"  (30 + v) "erasure"            $ eraseTerms q
       , compilerPass "uncase" (30 + v) "uncase"             $ const caseToSeq
 
 
@@ -201,6 +203,17 @@ compilerPipeline v q =
     , compilerPass "thunks"   (30 + v) "thunk lazy let-bindings" $ const (pure . thunkLets)
     , compilerPass "names"    (30 + v) "normalize names"         $ const normalizeNames
     ]
+
+-- | Agda's simplifier, hiding the builtins it would turn into primitives
+--   (@_-_@ to 'PSub', @div-helper@ to 'PQuot', @mod-helper@ to 'PRem').
+simplifyHiding :: TTerm -> TCM TTerm
+simplifyHiding t = localTCState do
+  modifyTCLens stLocalBuiltins hide
+  modifyTCLens stImportedBuiltins hide
+  simplifyTTerm t
+  where
+  hide m = foldr (Map.delete . someBuiltin) m
+    [builtinNatMinus, builtinNatDivSucAux, builtinNatModSucAux]
 
 runPipeline :: EvaluationStrategy -> QName -> Pipeline -> TTerm -> TCM TTerm
 runPipeline eval q pipeline t = case pipeline of

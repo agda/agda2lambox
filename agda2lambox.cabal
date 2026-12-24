@@ -14,9 +14,9 @@ source-repository head
   type:     git
   location: https://github.com/omelkonian/agda2lambox.git
 
-executable agda2lambox
+library
   hs-source-dirs:      src
-  main-is:             Main.hs
+  exposed-modules:     Agda2Lambox.Backend
   other-modules:       Agda.Utils,
                        Agda.Utils.EliminateDefaults,
                        Agda.Utils.EtaExpandConstructors,
@@ -55,6 +55,12 @@ executable agda2lambox
     LambdaCase RecordWildCards PatternSynonyms TupleSections
     ScopedTypeVariables TypeFamilies MultiParamTypeClasses
     BlockArguments MultiWayIf ImportQualifiedPost NamedFieldPuns
+
+executable agda2lambox
+  hs-source-dirs:      app
+  main-is:             Main.hs
+  build-depends:       base, Agda, agda2lambox
+  default-language:    Haskell2010
 
 test-suite agda2lambox-tests
   type:                exitcode-stdio-1.0
